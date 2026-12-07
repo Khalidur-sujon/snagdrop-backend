@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { randomBytes } from "crypto";
 import { DataSource } from "typeorm";
@@ -38,9 +38,85 @@ export interface CampaignListResponse {
 	};
 }
 
+export interface CampaignDetailResponse {
+	id: string;
+	slug: string;
+	title: string;
+	description: string | null;
+	discountType: Campaign["discountType"];
+	discountValue: number;
+	totalQuantity: number;
+	claimedCount: number;
+	remainingCount: number;
+	status: Campaign["status"];
+	startsAt: Date;
+	expiresAt: Date;
+	createdAt: Date;
+}
+
 @Injectable()
 export class CampaignsService {
 	constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+
+	async findCampaignById(
+		merchantId: string,
+		campaignId: string,
+	): Promise<CampaignDetailResponse> {
+		let campaign: Campaign | null;
+
+		try {
+			campaign = await this.dataSource
+				.getRepository(Campaign)
+				.createQueryBuilder("campaign")
+				.select([
+					"campaign.id",
+					"campaign.slug",
+					"campaign.title",
+					"campaign.description",
+					"campaign.discountType",
+					"campaign.discountValue",
+					"campaign.totalQuantity",
+					"campaign.claimedCount",
+					"campaign.status",
+					"campaign.startsAt",
+					"campaign.expiresAt",
+					"campaign.createdAt",
+				])
+				.where("campaign.id = :campaignId", { campaignId })
+				.andWhere("campaign.merchantId = :merchantId", { merchantId })
+				.getOne();
+		} catch (error) {
+			throwMappedPgError(
+				error,
+				{},
+				{
+					message:
+						"Could not fetch campaign right now. Please try again.",
+					type: "CAMPAIGN_FETCH_FAILED",
+				},
+			);
+		}
+
+		if (!campaign) {
+			throw new NotFoundException("Campaign not found");
+		}
+
+		return {
+			id: campaign.id,
+			slug: campaign.slug,
+			title: campaign.title,
+			description: campaign.description,
+			discountType: campaign.discountType,
+			discountValue: campaign.discountValue,
+			totalQuantity: campaign.totalQuantity,
+			claimedCount: campaign.claimedCount,
+			remainingCount: campaign.totalQuantity - campaign.claimedCount,
+			status: campaign.status,
+			startsAt: campaign.startsAt,
+			expiresAt: campaign.expiresAt,
+			createdAt: campaign.createdAt,
+		};
+	}
 
 	async findAllCampaigns(
 		merchantId: string,

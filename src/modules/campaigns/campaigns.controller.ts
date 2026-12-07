@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from "@nestjs/common";
+import {
+	Body,
+	Controller,
+	Get,
+	Param,
+	Post,
+	Query,
+	UseGuards,
+} from "@nestjs/common";
 import { ResponseMessage } from "../../common/interceptors/response-message.decorator";
 import { CurrentUser, CurrentUserData } from "../auth/current-user.decorator";
 import { MerchantJwtGuard } from "../auth/merchant-jwt.guard";
@@ -18,6 +26,12 @@ export class CampaignsController {
 		@Query() query: CampaignsListQueryDto,
 	) {
 		return this.campaignsService.findAllCampaigns(user.id, query);
+	}
+
+	@Get("campaigns/:id")
+	@ResponseMessage("Campaign fetched successfully")
+	findOne(@CurrentUser() user: CurrentUserData, @Param("id") id: string) {
+		return this.campaignsService.findCampaignById(user.id, id);
 	}
 
 	@Post("campaigns")
