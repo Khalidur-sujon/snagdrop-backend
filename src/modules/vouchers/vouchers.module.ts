@@ -1,4 +1,14 @@
 import { Module } from "@nestjs/common";
+import { TypeOrmModule } from "@nestjs/typeorm";
+import { AuthModule } from "../auth/auth.module";
+import { Campaign } from "../campaigns/entity/campaign.entity";
+import { DiscountCode } from "../campaigns/entity/discount-code.entity";
+import { VouchersController } from "./vouchers.controller";
+import { VouchersService } from "./vouchers.service";
 
-@Module({})
+@Module({
+  imports: [AuthModule, TypeOrmModule.forFeature([Campaign, DiscountCode])],
+  controllers: [VouchersController],
+  providers: [VouchersService],
+})
 export class VouchersModule {}
