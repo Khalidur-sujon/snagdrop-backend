@@ -1,15 +1,17 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { DataSource, Repository } from "typeorm";
 import {
 	DiscountCode,
 	DiscountCodeStatus,
 } from "../campaigns/entity/discount-code.entity";
 import { CampaignStatus } from "../campaigns/entity/campaign.entity";
+import { Claim } from "./entity/claim.entity";
 
 @Injectable()
 export class VouchersService {
 	constructor(
+		private readonly dataSource: DataSource,
 		@InjectRepository(DiscountCode)
 		private readonly discountCodeRepository: Repository<DiscountCode>,
 	) {}
@@ -22,8 +24,8 @@ export class VouchersService {
 			.innerJoin("discountCode.campaign", "campaign")
 			.select([
 				"discountCode.code",
+				"discountCode.id",
 				"discountCode.status",
-				"discountCode.redeemedAt",
 				"campaign.id",
 				"campaign.title",
 				"campaign.expiresAt",
@@ -42,10 +44,20 @@ export class VouchersService {
 			? new Date(expiresAt).getTime() <= Date.now()
 			: false;
 
+		let redeemedAt: Date | null = null;
+
+		if (discountCode.status === "redeemed") {
+			const claim = await this.dataSource.getRepository(Claim).findOne({
+				where: { codeId: discountCode.id },
+				select: ["redeemedAt"],
+			});
+			redeemedAt = claim?.redeemedAt ?? null;
+		}
+
 		const { status: resolvedStatus, canRedeem: resolvedCanRedeem } =
 			this.resolveVoucherStatus({
 				codeStatus: discountCode.status,
-				redeemedAt: discountCode.redeemedAt,
+				redeemedAt: redeemedAt,
 				campaignStatus: discountCode.campaign.status,
 				isCampaignExpired,
 			});
