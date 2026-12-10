@@ -245,8 +245,6 @@ export class CampaignsService {
 							campaignId: savedCampaign.id,
 							code,
 							status: "available",
-							claimedAt: null,
-							redeemedAt: null,
 						}),
 					);
 
