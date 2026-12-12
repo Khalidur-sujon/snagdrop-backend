@@ -14,12 +14,17 @@ import { CampaignsService } from "./campaigns.service";
 import { CampaignsListQueryDto } from "./dto/campaigns-list-query.dto";
 import { CreateCampaignDto } from "./dto/create-campaign.dto";
 
-@Controller()
-@UseGuards(MerchantJwtGuard)
+@Controller("campaigns")
 export class CampaignsController {
 	constructor(private readonly campaignsService: CampaignsService) {}
 
-	@Get("campaigns")
+	@Get("public/:slug")
+	getPublicCampaign(@Param("slug") slug: string) {
+		return this.campaignsService.getPublicCampaignBySlug(slug);
+	}
+
+	@Get()
+	@UseGuards(MerchantJwtGuard)
 	@ResponseMessage("Campaigns fetched successfully")
 	findAll(
 		@CurrentUser() user: CurrentUserData,
@@ -28,13 +33,15 @@ export class CampaignsController {
 		return this.campaignsService.findAllCampaigns(user.id, query);
 	}
 
-	@Get("campaigns/:id")
+	@Get(":id")
+	@UseGuards(MerchantJwtGuard)
 	@ResponseMessage("Campaign fetched successfully")
 	findOne(@CurrentUser() user: CurrentUserData, @Param("id") id: string) {
 		return this.campaignsService.findCampaignById(user.id, id);
 	}
 
-	@Post("campaigns")
+	@Post()
+	@UseGuards(MerchantJwtGuard)
 	@ResponseMessage("Campaign created successfully")
 	create(
 		@CurrentUser() user: CurrentUserData,
