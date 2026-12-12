@@ -118,6 +118,64 @@ export class CampaignsService {
 		};
 	}
 
+	async getPublicCampaignBySlug(slug: string) {
+		const normalizedSlug = slug.trim().toLowerCase();
+
+		const campaign = await this.dataSource
+			.getRepository(Campaign)
+			.createQueryBuilder("campaign")
+			.innerJoin("campaign.merchant", "merchant")
+			.select([
+				"campaign.id",
+				"campaign.title",
+				"campaign.discountValue",
+				"campaign.startsAt",
+				"campaign.expiresAt",
+				"campaign.totalQuantity",
+				"campaign.claimedCount",
+				"campaign.status",
+				"merchant.businessName",
+			])
+			.where("campaign.slug = :slug", { slug: normalizedSlug })
+			.getOne();
+
+		if (!campaign) {
+			throw new NotFoundException("Campaign not found.");
+		}
+		if (!campaign?.merchant) {
+			throw new NotFoundException("Campaign not found.");
+		}
+
+		const remainingVouchers = Math.max(
+			0,
+			campaign.totalQuantity - campaign.claimedCount,
+		);
+
+		const now = Date.now();
+		const isStarted =
+			!campaign.startsAt || new Date(campaign.startsAt).getTime() <= now;
+		const isExpired =
+			!!campaign.expiresAt &&
+			new Date(campaign.expiresAt).getTime() <= now;
+
+		const canClaim =
+			campaign.status === "active" &&
+			isStarted &&
+			!isExpired &&
+			remainingVouchers > 0;
+
+		return {
+			campaignId: campaign.id,
+			merchantBusinessName: campaign.merchant.businessName,
+			title: campaign.title,
+			discountValue: campaign.discountValue,
+			expiresAt: campaign.expiresAt,
+			remainingVouchers,
+			status: campaign.status,
+			canClaim,
+		};
+	}
+
 	async findAllCampaigns(
 		merchantId: string,
 		query: CampaignsListQueryDto,
@@ -262,6 +320,7 @@ export class CampaignsService {
 			this.handleCreateError(error);
 		}
 	}
+
 	private handleCreateError(error: unknown): never {
 		throwMappedPgError(
 			error,
