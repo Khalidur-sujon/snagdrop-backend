@@ -1,6 +1,9 @@
 import {
+	BadRequestException,
 	ConflictException,
+	HttpException,
 	Injectable,
+	InternalServerErrorException,
 	NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -13,6 +16,7 @@ import {
 import { CampaignStatus } from "../campaigns/entity/campaign.entity";
 import { Customer } from "../customers/customer.entity";
 import { ClaimVoucherDto } from "./dto/claim-voucher.dto";
+import { RedeemVoucherDto } from "./dto/redeem-voucher.dto";
 import { Claim } from "./entity/claim.entity";
 
 @Injectable()
@@ -22,6 +26,86 @@ export class VouchersService {
 		@InjectRepository(DiscountCode)
 		private readonly discountCodeRepository: Repository<DiscountCode>,
 	) {}
+
+	async redeem(merchantId: string, dto: RedeemVoucherDto) {
+		try {
+			return this.dataSource.transaction(async (manager) => {
+				const discountCodeRepository =
+					manager.getRepository(DiscountCode);
+
+				const discountCode = await discountCodeRepository.findOne({
+					where: { code: dto.code },
+					lock: { mode: "pessimistic_write" },
+				});
+
+				if (!discountCode) {
+					throw new NotFoundException("Invalid voucher code.");
+				}
+
+				const campaign = await manager.getRepository(Campaign).findOne({
+					where: { id: discountCode.campaignId },
+				});
+
+				if (!campaign || campaign.merchantId !== merchantId) {
+					throw new NotFoundException("Invalid voucher code.");
+				}
+
+				if (discountCode.status === "redeemed") {
+					throw new ConflictException(
+						"This voucher has already been redeemed.",
+					);
+				}
+
+				if (discountCode.status === "available") {
+					throw new BadRequestException(
+						"This voucher has not been claimed yet.",
+					);
+				}
+
+				const now = new Date();
+				if (
+					campaign.status !== "active" ||
+					campaign.expiresAt.getTime() <= now.getTime() ||
+					campaign.startsAt.getTime() > now.getTime()
+				) {
+					throw new ConflictException(
+						"This campaign is inactive or has expired.",
+					);
+				}
+
+				const claimRepository = manager.getRepository(Claim);
+				const claim = await claimRepository.findOne({
+					where: { codeId: discountCode.id },
+				});
+
+				if (!claim) {
+					throw new ConflictException(
+						"Claim record for this voucher was not found.",
+					);
+				}
+
+				claim.redeemedAt = now;
+				discountCode.status = "redeemed";
+
+				await claimRepository.save(claim);
+				await discountCodeRepository.save(discountCode);
+
+				return {
+					code: discountCode.code,
+					status: discountCode.status,
+					redeemedAt: claim.redeemedAt,
+				};
+			});
+		} catch (error) {
+			if (error instanceof HttpException) {
+				throw error;
+			}
+
+			throw new InternalServerErrorException(
+				"Unable to redeem voucher right now. Please try again.",
+			);
+		}
+	}
 
 	async claim(dto: ClaimVoucherDto) {
 		const normalizedEmail = dto.email.trim().toLowerCase();
