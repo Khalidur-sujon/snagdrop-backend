@@ -9,11 +9,11 @@ import { VouchersController } from "./vouchers.controller";
 import { VouchersService } from "./vouchers.service";
 
 @Module({
-  imports: [
-    AuthModule,
-    TypeOrmModule.forFeature([Campaign, DiscountCode, Customer, Claim]),
-  ],
-  controllers: [VouchersController],
-  providers: [VouchersService],
+	imports: [
+		AuthModule,
+		TypeOrmModule.forFeature([Campaign, DiscountCode, Customer, Claim]),
+	],
+	controllers: [VouchersController],
+	providers: [VouchersService],
 })
 export class VouchersModule {}
