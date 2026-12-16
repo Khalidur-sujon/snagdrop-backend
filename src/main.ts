@@ -5,45 +5,54 @@ import { ValidationError } from "class-validator";
 import { AppModule } from "./app.module";
 
 interface ValidationDetail {
-  field: string;
-  message: string;
+	field: string;
+	message: string;
 }
 
 function formatValidationErrors(
-  errors: ValidationError[],
-  parent = "",
+	errors: ValidationError[],
+	parent = "",
 ): ValidationDetail[] {
-  return errors.flatMap((error) => {
-    const field = parent ? `${parent}.${error.property}` : error.property;
-    const constraints = Object.values(error.constraints ?? {}).map(
-      (message) => ({ field, message }),
-    );
-    return [...constraints, ...formatValidationErrors(error.children ?? [], field)];
-  });
+	return errors.flatMap((error) => {
+		const field = parent ? `${parent}.${error.property}` : error.property;
+		const constraints = Object.values(error.constraints ?? {}).map(
+			(message) => ({ field, message }),
+		);
+		return [
+			...constraints,
+			...formatValidationErrors(error.children ?? [], field),
+		];
+	});
 }
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+	const app = await NestFactory.create(AppModule);
 
-  app.setGlobalPrefix("api");
+	app.enableCors({
+		origin: ["http://localhost:3000"],
+		methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
+		credentials: true,
+	});
 
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      exceptionFactory: (errors) =>
-        new BadRequestException({
-          type: "VALIDATION_ERROR",
-          message: "Validation failed",
-          details: formatValidationErrors(errors),
-        }),
-    }),
-  );
+	app.setGlobalPrefix("api");
 
-  const config = app.get(ConfigService);
-  const port = Number(config.get<string>("PORT") ?? 3000);
-  await app.listen(port);
+	app.useGlobalPipes(
+		new ValidationPipe({
+			whitelist: true,
+			forbidNonWhitelisted: true,
+			transform: true,
+			exceptionFactory: (errors) =>
+				new BadRequestException({
+					type: "VALIDATION_ERROR",
+					message: "Validation failed",
+					details: formatValidationErrors(errors),
+				}),
+		}),
+	);
+
+	const config = app.get(ConfigService);
+	const port = Number(config.get<string>("PORT") ?? 3000);
+	await app.listen(port);
 }
 
 void bootstrap();
