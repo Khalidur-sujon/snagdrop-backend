@@ -128,6 +128,8 @@ export class CampaignsService {
 			.select([
 				"campaign.id",
 				"campaign.title",
+				"campaign.description",
+				"campaign.discountType",
 				"campaign.discountValue",
 				"campaign.startsAt",
 				"campaign.expiresAt",
@@ -168,6 +170,8 @@ export class CampaignsService {
 			campaignId: campaign.id,
 			merchantBusinessName: campaign.merchant.businessName,
 			title: campaign.title,
+			description: campaign.description,
+			discountType: campaign.discountType,
 			discountValue: campaign.discountValue,
 			expiresAt: campaign.expiresAt,
 			remainingVouchers,
