@@ -227,6 +227,8 @@ export class VouchersService {
 				"discountCode.status",
 				"campaign.id",
 				"campaign.title",
+				"campaign.discountType",
+				"campaign.discountValue",
 				"campaign.expiresAt",
 				"campaign.status",
 			])
@@ -264,6 +266,8 @@ export class VouchersService {
 		return {
 			code: discountCode.code,
 			campaignTitle: discountCode.campaign.title,
+			discountType: discountCode.campaign.discountType,
+			discountValue: discountCode.campaign.discountValue,
 			status: resolvedStatus,
 			canRedeem: resolvedCanRedeem,
 		};
