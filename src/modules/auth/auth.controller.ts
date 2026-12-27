@@ -6,18 +6,25 @@ import { AuthService } from "./auth.service";
 
 @Controller("auth")
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+	constructor(private readonly authService: AuthService) {}
 
-  @Post("register")
-  @ResponseMessage("Merchant registered successfully")
-  register(@Body() dto: RegisterMerchantDto) {
-    return this.authService.register(dto);
-  }
+	@Post("register")
+	@ResponseMessage("Merchant registered successfully")
+	register(@Body() dto: RegisterMerchantDto) {
+		return this.authService.register(dto);
+	}
 
-  @Post("login")
-  @HttpCode(HttpStatus.OK)
-  @ResponseMessage("Merchant logged in successfully")
-  login(@Body() dto: LoginMerchantDto) {
-    return this.authService.login(dto);
-  }
+	@Post("login")
+	@HttpCode(HttpStatus.OK)
+	@ResponseMessage("Merchant logged in successfully")
+	login(@Body() dto: LoginMerchantDto) {
+		return this.authService.login(dto);
+	}
+
+	@Post("logout")
+	@HttpCode(HttpStatus.OK)
+	@ResponseMessage("Merchant logged out successfully")
+	logout() {
+		return this.authService.logout();
+	}
 }

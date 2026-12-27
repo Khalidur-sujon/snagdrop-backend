@@ -83,6 +83,10 @@ export class AuthService {
 		return this.generateTokens(merchant.id);
 	}
 
+	logout(): { loggedOut: true } {
+		return { loggedOut: true };
+	}
+
 	private async generateTokens(
 		merchantId: string,
 	): Promise<AuthTokenResponse> {
