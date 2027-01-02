@@ -97,8 +97,6 @@ export class CampaignsService {
 				totalRedeemed: string | number | null;
 			}>();
 
-		console.log("raw active campgains-->", raw);
-
 		return {
 			totalActiveCampaigns: Number(raw?.totalCampaigns ?? 0),
 			totalClaimed: Number(raw?.totalClaimed ?? 0),
