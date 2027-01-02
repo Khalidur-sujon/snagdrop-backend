@@ -23,6 +23,13 @@ export class CampaignsController {
 		return this.campaignsService.getPublicCampaignBySlug(slug);
 	}
 
+	@Get("summary")
+	@UseGuards(MerchantJwtGuard)
+	@ResponseMessage("Campaign summary fetched successfully")
+	getActiveCampaignsSummary(@CurrentUser() user: CurrentUserData) {
+		return this.campaignsService.getActiveCampaignsSummary(user.id);
+	}
+
 	@Get()
 	@UseGuards(MerchantJwtGuard)
 	@ResponseMessage("Campaigns fetched successfully")

@@ -54,9 +54,57 @@ export interface CampaignDetailResponse {
 	createdAt: Date;
 }
 
+export interface ActiveCampaignsSummary {
+	totalActiveCampaigns: number;
+	totalClaimed: number;
+	totalRedeemed: number;
+}
+
 @Injectable()
 export class CampaignsService {
 	constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+
+	async getActiveCampaignsSummary(
+		merchantId: string,
+	): Promise<ActiveCampaignsSummary> {
+		const raw = await this.dataSource
+			.getRepository(Campaign)
+			.createQueryBuilder("campaign")
+			.select("COUNT(campaign.id)", "totalCampaigns")
+			.addSelect(
+				"COALESCE(SUM(campaign.claimedCount), 0)",
+				"totalClaimed",
+			)
+			.addSelect(
+				(subQuery) =>
+					subQuery
+						.select("COUNT(discountCode.id)")
+						.from(DiscountCode, "discountCode")
+						.innerJoin("discountCode.campaign", "activeCampaign")
+						.where("activeCampaign.merchantId = :merchantId")
+						.andWhere("activeCampaign.status = :status")
+						.andWhere("activeCampaign.expiresAt > :now")
+						.andWhere("discountCode.status = :codeStatus"),
+				"totalRedeemed",
+			)
+			.where("campaign.merchantId = :merchantId", { merchantId })
+			.andWhere("campaign.status = :status", { status: "active" })
+			.andWhere("campaign.expiresAt > :now", { now: new Date() })
+			.setParameter("codeStatus", "redeemed")
+			.getRawOne<{
+				totalCampaigns: string | number | null;
+				totalClaimed: string | number | null;
+				totalRedeemed: string | number | null;
+			}>();
+
+		console.log("raw active campgains-->", raw);
+
+		return {
+			totalActiveCampaigns: Number(raw?.totalCampaigns ?? 0),
+			totalClaimed: Number(raw?.totalClaimed ?? 0),
+			totalRedeemed: Number(raw?.totalRedeemed ?? 0),
+		};
+	}
 
 	async findCampaignById(
 		merchantId: string,
